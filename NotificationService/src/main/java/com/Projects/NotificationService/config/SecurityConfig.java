@@ -33,6 +33,9 @@ public class SecurityConfig {
             .authenticationProvider(apiKeyAuthProvider)
 
             .authorizeHttpRequests(auth -> auth
+            		
+            	//Swagger endpoints
+                 .requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**").permitAll()
                 // Public authentication endpoints
                 .requestMatchers("/api/auth/**").permitAll()
 

@@ -10,11 +10,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.Projects.NotificationService.controllers.DTOs.ActiveUsersListResponse;
 import com.Projects.NotificationService.controllers.DTOs.AddCreditsRequest;
-import com.Projects.NotificationService.controllers.DTOs.UserAPIKeyList;
-import com.Projects.NotificationService.services.AdminService;
+import com.Projects.NotificationService.controllers.DTOs.ApiKeyResponseDTO;
+import com.Projects.NotificationService.services.ApiKeyService;
+import com.Projects.NotificationService.services.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -24,34 +28,55 @@ import lombok.RequiredArgsConstructor;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
-    private final AdminService adminService;
-
+//    private final AdminService adminService;
+    private final ApiKeyService apikeyService;
+    private final UserService userService;
+	@Operation(
+		    summary = "Endpoint for displaying all the users",
+		    security = @SecurityRequirement(name = "BEARER_AUTH")
+		)
     @GetMapping("/users")
     public Page<ActiveUsersListResponse> getUsers(Pageable pageable) {
-        return adminService.getUsers(pageable);
+        return userService.getUsers(pageable);
     }
-
+	@Operation(
+		    summary = "Endpoint for displaying all the api key of a user",
+		    security = @SecurityRequirement(name = "BEARER_AUTH")
+		)
     @GetMapping("/users/{userId}/api-keys")
-    public List<UserAPIKeyList> getUserApiKeys(
+    public List<ApiKeyResponseDTO> getUserApiKeys(
             @PathVariable Long userId,
             Pageable pageable) {
-        return adminService.getUserApiKeys(userId);
+    	return apikeyService.listApiKeys(userId);
+//        return adminService.getUserApiKeys(userId);
     }
-
+	@Operation(
+		    summary = "Endpoint for adding credits to a particular user using user id and the amount of credits",
+		    security = @SecurityRequirement(name = "BEARER_AUTH")
+		)
     @PostMapping("/users/{userId}/credits")
     public void addCredits(
             @PathVariable Long userId,
             @Valid @RequestBody AddCreditsRequest request) {
-        adminService.addCredits(userId, request.getAmount());
+        userService.addCredits(userId, request.getAmount());
     }
-
+	@Operation(
+		    summary = "Endpoint for deactivating a user using user id",
+		    security = @SecurityRequirement(name = "BEARER_AUTH")
+		)
     @PatchMapping("/users/{userId}/deactivate")
     public void deactivateUser(@PathVariable Long userId) {
-        adminService.deactivateUser(userId);
+        userService.deactivateUser(userId);
     }
-
-    @PatchMapping("/api-keys/{id}/deactivate")
-    public void deactivateApiKey(@PathVariable Long id) {
-        adminService.deactivateApiKey(id);
+	@Operation(
+		    summary = "Endpoint for deactivating API key using user id and apikey id",
+		    security = @SecurityRequirement(name = "BEARER_AUTH")
+		)
+    @PatchMapping("/{userid}/api-keys/{apikeyid}/deactivate")
+    public void toggleApiKey(
+            @PathVariable Long userid,
+            @PathVariable Long apikeyid,
+            @RequestParam boolean active) {
+    	apikeyService.toggleApiKey(userid, apikeyid, active);
     }
 }
